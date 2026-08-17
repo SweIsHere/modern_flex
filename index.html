@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ModernFlex · generador de analizadores léxicos</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===================== barra superior ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand__mark" viewBox="0 0 64 32" aria-hidden="true">
+        <circle cx="12" cy="16" r="9"/>
+        <circle cx="52" cy="16" r="9"/>
+        <circle cx="52" cy="16" r="6" class="brand__mark-inner"/>
+        <path d="M21 16 H41" class="brand__mark-edge"/>
+        <path d="M37 12 L42 16 L37 20 Z" class="brand__mark-head"/>
+      </svg>
+      <div class="brand__text">
+        <span class="brand__name">ModernFlex</span>
+        <span class="brand__tag">generador de analizadores léxicos</span>
+      </div>
+    </div>
+
+    <label class="project">
+      <span class="project__label">proyecto</span>
+      <input id="project-name" type="text" spellcheck="false" value="Proyecto sin título">
+    </label>
+
+    <div class="topbar__actions">
+      <button id="btn-examples" class="btn" type="button">Ejemplos</button>
+      <button id="btn-open" class="btn" type="button">Abrir…</button>
+      <button id="btn-save" class="btn" type="button">Guardar</button>
+      <button id="btn-download" class="btn btn--primary" type="button">Descargar lexer.cpp</button>
+      <input id="file-input" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <!-- ===================== reglas ===================== -->
+    <section class="panel panel--rules">
+      <div class="panel__head">
+        <h2 class="panel__title">Reglas</h2>
+        <span class="panel__hint">el orden decide los empates</span>
+      </div>
+      <ol id="rule-list" class="rules"></ol>
+      <button id="btn-add-rule" class="btn btn--ghost btn--block" type="button">+ Nueva regla</button>
+    </section>
+
+    <!-- ===================== constructor ===================== -->
+    <section class="panel panel--builder">
+      <div class="panel__head">
+        <h2 class="panel__title">Expresión regular</h2>
+        <span class="panel__hint">se arma con botones</span>
+      </div>
+
+      <div class="builder__meta">
+        <label class="field">
+          <span>Nombre del token</span>
+          <input id="rule-name" type="text" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Al reconocerlo</span>
+          <select id="rule-action">
+            <option value="emit">emitir token</option>
+            <option value="skip">descartar</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="tape" class="tape" tabindex="0" role="textbox" aria-label="Expresión regular en construcción"></div>
+
+      <div class="tape__tools">
+        <button class="btn btn--icon" type="button" data-cmd="home" title="Ir al inicio">⇤</button>
+        <button class="btn btn--icon" type="button" data-cmd="left" title="Mover el cursor a la izquierda">◀</button>
+        <button class="btn btn--icon" type="button" data-cmd="right" title="Mover el cursor a la derecha">▶</button>
+        <button class="btn btn--icon" type="button" data-cmd="end" title="Ir al final">⇥</button>
+        <span class="tape__spacer"></span>
+        <button class="btn btn--icon" type="button" data-cmd="back" title="Borrar la ficha anterior">⌫</button>
+        <button class="btn btn--icon" type="button" data-cmd="wrap" title="Envolver todo en un grupo ( )">( )</button>
+        <button class="btn btn--icon btn--danger" type="button" data-cmd="clear" title="Vaciar la expresión">vaciar</button>
+      </div>
+
+      <p id="regex-status" class="status"></p>
+
+      <div class="palette">
+        <div class="palette__tabs" id="palette-tabs" role="tablist"></div>
+        <div class="palette__body" id="palette-body"></div>
+      </div>
+    </section>
+
+    <!-- ===================== salida ===================== -->
+    <section class="panel panel--output">
+      <div class="tabs" id="output-tabs" role="tablist">
+        <button class="tab is-active" type="button" data-view="cpp" role="tab">Código C++</button>
+        <button class="tab" type="button" data-view="test" role="tab">Probador</button>
+        <button class="tab" type="button" data-view="diagram" role="tab">Autómata</button>
+        <button class="tab" type="button" data-view="table" role="tab">Tabla</button>
+      </div>
+
+      <div class="output__body">
+
+        <!-- C++ -->
+        <div class="view is-active" id="view-cpp">
+          <div class="toolbar">
+            <label class="field field--inline">
+              <span>clase</span>
+              <input id="opt-class" type="text" value="Lexer" spellcheck="false">
+            </label>
+            <label class="field field--inline">
+              <span>entrada</span>
+              <select id="opt-input">
+                <option value="all">todo el texto</option>
+                <option value="line">una línea</option>
+              </select>
+            </label>
+            <span class="toolbar__spacer"></span>
+            <button id="btn-copy" class="btn" type="button">Copiar</button>
+          </div>
+          <pre class="code" id="cpp-code"><code></code></pre>
+        </div>
+
+        <!-- probador -->
+        <div class="view" id="view-test">
+          <div class="toolbar">
+            <span class="toolbar__label">Escribe una cadena y mira cómo la parte el autómata</span>
+            <span class="toolbar__spacer"></span>
+            <span id="test-summary" class="chip"></span>
+          </div>
+          <textarea id="test-input" class="test__input" spellcheck="false"
+                    placeholder="Escribe aquí el texto de prueba…"></textarea>
+          <div id="test-stream" class="test__stream"></div>
+          <div id="test-table" class="test__table"></div>
+        </div>
+
+        <!-- autómata -->
+        <div class="view" id="view-diagram">
+          <div class="toolbar">
+            <div class="segmented" id="automaton-switch">
+              <button class="segmented__btn is-active" type="button" data-automaton="min">AFD mínimo</button>
+              <button class="segmented__btn" type="button" data-automaton="dfa">AFD</button>
+              <button class="segmented__btn" type="button" data-automaton="nfa">AFN (ε)</button>
+            </div>
+            <span class="toolbar__spacer"></span>
+            <button id="btn-reset-view" class="btn" type="button">Centrar</button>
+            <button id="btn-save-svg" class="btn" type="button">Descargar SVG</button>
+          </div>
+          <div id="diagram" class="diagram"></div>
+        </div>
+
+        <!-- tabla -->
+        <div class="view" id="view-table">
+          <div class="toolbar">
+            <div class="segmented" id="table-switch">
+              <button class="segmented__btn is-active" type="button" data-table="min">AFD mínimo</button>
+              <button class="segmented__btn" type="button" data-table="dfa">AFD sin minimizar</button>
+            </div>
+            <span class="toolbar__spacer"></span>
+            <span class="toolbar__label" id="table-caption"></span>
+          </div>
+          <div id="table-host" class="table-host"></div>
+        </div>
+
+      </div>
+
+      <footer class="statusbar" id="statusbar"></footer>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== ventanas ===================== -->
+<dialog id="modal-examples" class="modal">
+  <form method="dialog" class="modal__form">
+    <h3 class="modal__title">Cargar un ejemplo</h3>
+    <p class="modal__lead">Reemplaza las reglas actuales por un proyecto ya armado.</p>
+    <div id="example-list" class="example-list"></div>
+    <menu class="modal__actions">
+      <button class="btn" value="cancel" type="submit">Cancelar</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="modal-set" class="modal modal--wide">
+  <form method="dialog" class="modal__form">
+    <h3 class="modal__title">Conjunto de caracteres</h3>
+    <p class="modal__lead">Haz clic en los caracteres que acepta el conjunto. Se genera un <code>[…]</code>.</p>
+    <label class="check"><input type="checkbox" id="set-negate"> Negar: aceptar todo <em>menos</em> lo elegido</label>
+    <div id="set-grid" class="set-grid"></div>
+    <div class="set-preview"><span>vista previa</span><code id="set-preview">[]</code></div>
+    <menu class="modal__actions">
+      <button class="btn" value="cancel" type="submit">Cancelar</button>
+      <button class="btn btn--primary" value="ok" type="submit">Insertar conjunto</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="modal-literal" class="modal">
+  <form method="dialog" class="modal__form">
+    <h3 class="modal__title">Texto literal</h3>
+    <p class="modal__lead">Útil para palabras reservadas: cada carácter se inserta ya escapado.</p>
+    <label class="field">
+      <span>Texto</span>
+      <input id="literal-text" type="text" spellcheck="false" autocomplete="off" placeholder="while">
+    </label>
+    <menu class="modal__actions">
+      <button class="btn" value="cancel" type="submit">Cancelar</button>
+      <button class="btn btn--primary" value="ok" type="submit">Insertar</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="modal-repeat" class="modal">
+  <form method="dialog" class="modal__form">
+    <h3 class="modal__title">Repetición {n,m}</h3>
+    <p class="modal__lead">Repite la ficha anterior entre <em>n</em> y <em>m</em> veces.</p>
+    <div class="modal__row">
+      <label class="field"><span>mínimo</span><input id="repeat-min" type="number" min="0" max="100" value="1"></label>
+      <label class="field"><span>máximo</span><input id="repeat-max" type="number" min="0" max="100" value="3"></label>
+      <label class="check"><input type="checkbox" id="repeat-open"> sin máximo</label>
+    </div>
+    <menu class="modal__actions">
+      <button class="btn" value="cancel" type="submit">Cancelar</button>
+      <button class="btn btn--primary" value="ok" type="submit">Insertar</button>
+    </menu>
+  </form>
+</dialog>
+
+<script src="src/regex.js"></script>
+<script src="src/dfa.js"></script>
+<script src="src/codegen.js"></script>
+<script src="src/viz.js"></script>
+<script src="src/examples.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
