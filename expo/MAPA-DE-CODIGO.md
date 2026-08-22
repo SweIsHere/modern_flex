@@ -2,34 +2,42 @@
 
 | Momento | Archivo y líneas | Qué demostrar |
 |---|---|---|
-| Cambio en reglas | `src/app.js:395–405` | Debounce y llamada a `DFA.compile` |
-| Salida C++ | `src/app.js:454–470` | `CODEGEN.generate` y render del texto |
+| Cambio en reglas | `src/app.js:397–407` | debounce y llamada a `DFA.compile` |
+| Salida C++ | `src/app.js:453–470` | `CODEGEN.generate` y render del string |
 | Precedencia regex | `src/regex.js:192–259` | alternativa → concatenación → repetición → átomo |
-| Pipeline | `src/dfa.js:380–428` | validación y cuatro transformaciones |
-| Prioridad | `src/dfa.js:193–240` | al aceptar, gana el menor índice de regla |
-| Maximal munch JS | `src/dfa.js:435–473` | último estado aceptado y recuperación |
+| Prioridad | `src/dfa.js:193–240` | ante un empate gana el menor índice de regla |
+| Pipeline | `src/dfa.js:380–427` | cuatro transformaciones y resultado mínimo |
+| Maximal munch JS | `src/dfa.js:434–473` | última aceptación y recuperación |
 | Inicio del generador | `src/codegen.js:46–74` | opciones, saneo y reglas `skip` |
-| Tablas emitidas | `src/codegen.js:110–168` | enum, clases, transiciones y aceptación |
-| Motor emitido | `src/codegen.js:185–260` | texto que forma la clase C++ |
-| Artefacto final | `lexer.cpp:29–96` | tablas ya serializadas |
-| Ejecución final | `lexer.cpp:117–156` | recorrido voraz y manejo de error/skip |
+| Datos constantes emitidos | `src/codegen.js:110–168` | enum, clases, transiciones y aceptación |
+| Motor emitido | `src/codegen.js:185–260` | construcción textual de la clase C++ |
+| Artefacto final | `lexer.cpp:29–96` | datos ya serializados |
+| Ejecución final | `lexer.cpp:117–156` | recorrido voraz, error y descarte |
 
-## Las cuatro transformaciones en una frase
+## Qué se eliminó en la rama `expo`
 
-1. **Clases de caracteres:** comprimen bytes con comportamiento equivalente.
-2. **Thompson:** convierte cada AST regular en fragmentos de AFN unidos por epsilon.
-3. **Subconjuntos:** convierte cierres de estados del AFN en estados deterministas.
-4. **Hopcroft:** divide particiones hasta que ningún estado distinguible quede fusionado.
+- `src/viz.js` completo.
+- Vistas y controles de autómata y tabla.
+- Construcción de HTML para la tabla de transiciones.
+- Pan, zoom y exportación SVG.
+- Conservación pública de `compiled.nfa` y `compiled.dfa`.
 
-## Respuesta corta a “¿por qué no usar `std::regex`?”
+El AFN y el AFD siguen construyéndose internamente porque son pasos necesarios para obtener el AFD mínimo. Se descartan antes de devolver el resultado de `DFA.compile`.
 
-Porque el objetivo es generar un lexer con prioridad entre reglas, descarte, seguimiento de posición, recuperación ante errores y *maximal munch*. El resultado necesita una sola decisión coordinada entre todas las reglas, no probar expresiones independientes una por una.
+## Respuestas rápidas
 
-## Respuesta corta a “¿dónde se decide el empate?”
+### ¿Por qué no usar `std::regex`?
 
-En `subsetConstruction`: cuando un conjunto contiene varios estados de aceptación, se conserva el menor índice de regla. Como el índice sigue el orden visual, la primera regla tiene prioridad.
+Porque el lexer necesita coordinar todas las reglas con prioridad, descarte, posición, recuperación de errores y *maximal munch* en una sola decisión.
 
-## Respuesta corta a “¿qué queda en tiempo de ejecución?”
+### ¿Dónde se decide un empate?
 
-Un mapa de byte a clase, una tabla de transiciones, una tabla de aceptación y el pequeño bucle de `Lexer::next()`. El parser, Thompson, subconjuntos y Hopcroft ya no forman parte del ejecutable generado.
+En `subsetConstruction`: si un conjunto contiene varias aceptaciones, se conserva el menor índice, que corresponde a la regla colocada primero.
 
+### ¿Qué recibe `codegen.js`?
+
+Reglas activas, clases de caracteres y el AFD mínimo. No recibe estructuras de visualización.
+
+### ¿Qué queda en tiempo de ejecución?
+
+Un mapa byte→clase, transiciones, aceptaciones y el bucle `Lexer::next()`.

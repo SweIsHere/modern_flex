@@ -99,8 +99,6 @@
       <div class="tabs" id="output-tabs" role="tablist">
         <button class="tab is-active" type="button" data-view="cpp" role="tab">Código C++</button>
         <button class="tab" type="button" data-view="test" role="tab">Probador</button>
-        <button class="tab" type="button" data-view="diagram" role="tab">Autómata</button>
-        <button class="tab" type="button" data-view="table" role="tab">Tabla</button>
       </div>
 
       <div class="output__body">
@@ -136,34 +134,6 @@
                     placeholder="Escribe aquí el texto de prueba…"></textarea>
           <div id="test-stream" class="test__stream"></div>
           <div id="test-table" class="test__table"></div>
-        </div>
-
-        <!-- autómata -->
-        <div class="view" id="view-diagram">
-          <div class="toolbar">
-            <div class="segmented" id="automaton-switch">
-              <button class="segmented__btn is-active" type="button" data-automaton="min">AFD mínimo</button>
-              <button class="segmented__btn" type="button" data-automaton="dfa">AFD</button>
-              <button class="segmented__btn" type="button" data-automaton="nfa">AFN (ε)</button>
-            </div>
-            <span class="toolbar__spacer"></span>
-            <button id="btn-reset-view" class="btn" type="button">Centrar</button>
-            <button id="btn-save-svg" class="btn" type="button">Descargar SVG</button>
-          </div>
-          <div id="diagram" class="diagram"></div>
-        </div>
-
-        <!-- tabla -->
-        <div class="view" id="view-table">
-          <div class="toolbar">
-            <div class="segmented" id="table-switch">
-              <button class="segmented__btn is-active" type="button" data-table="min">AFD mínimo</button>
-              <button class="segmented__btn" type="button" data-table="dfa">AFD sin minimizar</button>
-            </div>
-            <span class="toolbar__spacer"></span>
-            <span class="toolbar__label" id="table-caption"></span>
-          </div>
-          <div id="table-host" class="table-host"></div>
         </div>
 
       </div>
@@ -233,7 +203,6 @@
 <script src="src/regex.js"></script>
 <script src="src/dfa.js"></script>
 <script src="src/codegen.js"></script>
-<script src="src/viz.js"></script>
 <script src="src/examples.js"></script>
 <script src="src/app.js"></script>
 </body>

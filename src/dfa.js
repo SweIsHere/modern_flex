@@ -419,11 +419,10 @@
 
     return {
       ok: true, errors: errors, warnings: warnings,
-      rules: active, alphabet: alphabet, nfa: nfa, dfa: dfa, min: min,
+      rules: active, alphabet: alphabet, min: min,
       stats: {
         nfa: nfa.count, dfa: dfa.count, min: min.count,
-        classes: alphabet.count,
-        cells: min.count * alphabet.count
+        classes: alphabet.count
       }
     };
   }

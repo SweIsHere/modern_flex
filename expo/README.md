@@ -1,27 +1,27 @@
-# Exposición: de una expresión regular a un lexer C++
+# Exposición: ModernFlex enfocado en C++
 
-Paquete preparado para una grabación de aproximadamente 8 minutos, repartida entre dos personas.
+Material para una grabación de aproximadamente 8 minutos, dividida entre dos personas. Esta versión corresponde a la rama `expo`, donde se retiraron el generador de diagramas, la tabla de transiciones visual y la exportación SVG de la aplicación.
 
-## Orden recomendado
+## Qué contar
 
-1. Abrir [GUION-8-MIN.md](./GUION-8-MIN.md) y ensayar una vez con cronómetro.
-2. Dejar abiertas las pestañas y archivos indicados en [CHECKLIST-GRABACION.md](./CHECKLIST-GRABACION.md).
-3. Usar las imágenes de `assets/` en los momentos marcados por el guion.
-4. Consultar [MAPA-DE-CODIGO.md](./MAPA-DE-CODIGO.md) si se pierde una referencia durante la grabación.
+La exposición responde una sola pregunta: **¿cómo convierte ModernFlex reglas regulares en un lexer C++ autónomo?**
 
-## Enfoque
+El recorrido es: reglas → AST → clases de caracteres → Thompson → subconjuntos → Hopcroft → `codegen.js` → `lexer.cpp`. Los autómatas intermedios se explican únicamente como pasos internos del compilador; no son outputs del producto.
 
-La historia sigue una sola pregunta: **¿cómo convierte ModernFlex reglas legibles en un analizador léxico C++ autónomo?**
+## Archivos
 
-Se muestran la entrada de reglas, el parser, la cadena Thompson → subconjuntos → Hopcroft, `codegen.js` y el bucle `Lexer::next()`. Se omiten deliberadamente las salidas visuales **Autómata** y **Tabla** de la aplicación. Los gráficos incluidos aquí son material explicativo externo, no capturas de esas salidas.
+1. [GUION-8-MIN.md](./GUION-8-MIN.md): texto palabra por palabra, tiempos y acciones.
+2. [CHECKLIST-GRABACION.md](./CHECKLIST-GRABACION.md): preparación de pantalla y orden de pestañas.
+3. [MAPA-DE-CODIGO.md](./MAPA-DE-CODIGO.md): referencias rápidas y respuestas técnicas.
+4. [PROMPTS-IMAGEN.md](./PROMPTS-IMAGEN.md): prompts y procedencia de los recursos visuales.
 
-## Recursos visuales
+## Seis apoyos visuales
 
-- `assets/01-reglas-a-codigo.png`: apertura y metáfora principal.
-- `assets/02-pipeline-compilacion.svg` y `.png`: flujo técnico completo y referencias de código.
-- `assets/03-anatomia-cpp.svg` y `.png`: anatomía del archivo C++ generado.
-- `assets/04-trozo-mas-largo.png`: apoyo visual para *maximal munch*.
+- `01-reglas-a-codigo.png`: promesa de la exposición.
+- `02-pipeline-compilacion.png`: etapas internas del compilador.
+- `03-anatomia-cpp.png`: piezas serializadas en el C++.
+- `04-trozo-mas-largo.png`: recorrido *maximal munch*.
+- `05-prioridad-reglas.png`: empate resuelto por orden.
+- `06-cpp-independiente.png`: separación entre generación y ejecución.
 
-Las dos ilustraciones conceptuales se crearon con la herramienta integrada de generación de imágenes. Los SVG técnicos se construyeron de forma determinista para conservar etiquetas y relaciones exactas, y también se exportaron a PNG.
-
-Los prompts finales de las ilustraciones generativas están documentados en [PROMPTS-IMAGEN.md](./PROMPTS-IMAGEN.md).
+Los recursos `02` y `03` también tienen originales SVG escalables. Las cuatro ilustraciones conceptuales se generaron con la herramienta integrada de imágenes.

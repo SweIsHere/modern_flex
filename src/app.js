@@ -1,7 +1,7 @@
 /* ============================================================================
  * ModernFlex · src/app.js
- * Interfaz: lista de reglas, cinta de fichas, paletas de botones, vistas de
- * salida (C++, probador, autómata, tabla) y persistencia del proyecto.
+ * Interfaz: lista de reglas, cinta de fichas, paletas de botones, salida C++,
+ * probador y persistencia del proyecto.
  * ==========================================================================*/
 (function (global) {
   'use strict';
@@ -9,11 +9,16 @@
   var R = global.MF.regex;
   var DFA = global.MF.dfa;
   var CODEGEN = global.MF.codegen;
-  var VIZ = global.MF.viz;
   var STORAGE_KEY = 'modernflex.project.v1';
 
   var $ = function (sel) { return document.querySelector(sel); };
   var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
 
   /* ------------------------------------------------------------------
    * Estado
@@ -25,10 +30,7 @@
   var caret = 0;
   var compiled = null;
   var view = 'cpp';
-  var automatonKind = 'min';
-  var tableKind = 'min';
-  var dirty = { cpp: true, test: true, diagram: true, table: true };
-  var lastSvg = null;
+  var dirty = { cpp: true, test: true };
 
   /* ------------------------------------------------------------------
    * Paletas de botones
@@ -400,7 +402,7 @@
 
   function recompile() {
     compiled = DFA.compile(project.rules);
-    dirty = { cpp: true, test: true, diagram: true, table: true };
+    dirty = { cpp: true, test: true };
     renderStatusbar();
     renderView();
   }
@@ -425,12 +427,11 @@
       ['AFN', s.nfa + ' estados'],
       ['AFD', s.dfa + ' estados'],
       ['mínimo', s.min + ' estados'],
-      ['clases', s.classes],
-      ['tabla', s.cells + ' celdas']
+      ['clases', s.classes]
     ].forEach(function (pair) {
       var chip = document.createElement('span');
       chip.className = 'stat';
-      chip.innerHTML = '<b>' + pair[0] + '</b> ' + VIZ.escapeHtml(pair[1]);
+      chip.innerHTML = '<b>' + pair[0] + '</b> ' + escapeHtml(pair[1]);
       bar.appendChild(chip);
     });
 
@@ -447,8 +448,6 @@
   function renderView() {
     if (view === 'cpp' && dirty.cpp) { renderCpp(); dirty.cpp = false; }
     if (view === 'test' && dirty.test) { renderTest(); dirty.test = false; }
-    if (view === 'diagram' && dirty.diagram) { renderDiagram(); dirty.diagram = false; }
-    if (view === 'table' && dirty.table) { renderTable(); dirty.table = false; }
   }
 
   function currentCode() {
@@ -501,8 +500,8 @@
       var kind = t.error ? 'error' : (t.action === 'skip' ? 'skip' : 'token');
       el.className = 'tok tok--' + kind;
       if (!t.error) el.style.setProperty('--tok-hue', hueFor(t.rule));
-      el.innerHTML = '<b>' + VIZ.escapeHtml(t.name) + '</b>' +
-        '<span>' + VIZ.escapeHtml(visible(t.lexeme)) + '</span>';
+      el.innerHTML = '<b>' + escapeHtml(t.name) + '</b>' +
+        '<span>' + escapeHtml(visible(t.lexeme)) + '</span>';
       el.title = 'línea ' + t.line + ', columna ' + t.col;
       stream.appendChild(el);
     });
@@ -511,8 +510,8 @@
       '<th>lexema</th><th>línea</th><th>col</th></tr></thead><tbody>'];
     shown.forEach(function (t, i) {
       rows.push('<tr' + (t.error ? ' class="is-error"' : '') + '><td>' + (i + 1) + '</td>' +
-        '<td>' + VIZ.escapeHtml(t.name) + '</td>' +
-        '<td><code>' + VIZ.escapeHtml(visible(t.lexeme)) + '</code></td>' +
+        '<td>' + escapeHtml(t.name) + '</td>' +
+        '<td><code>' + escapeHtml(visible(t.lexeme)) + '</code></td>' +
         '<td>' + t.line + '</td><td>' + t.col + '</td></tr>');
     });
     rows.push('</tbody></table>');
@@ -521,35 +520,6 @@
 
   function visible(text) {
     return String(text).replace(/\n/g, '\\n').replace(/\t/g, '\\t').replace(/\r/g, '\\r');
-  }
-
-  function renderDiagram() {
-    var host = $('#diagram');
-    if (!compiled || !compiled.ok) {
-      host.innerHTML = '<p class="empty">El autómata todavía no compila.</p>';
-      return;
-    }
-    var graph;
-    if (automatonKind === 'nfa') {
-      graph = VIZ.graphFromNFA(compiled.nfa, compiled.alphabet, compiled.rules);
-    } else {
-      var source = automatonKind === 'dfa' ? compiled.dfa : compiled.min;
-      graph = VIZ.graphFromDFA(source, compiled.alphabet, compiled.rules);
-    }
-    lastSvg = VIZ.draw(host, graph, { maxStates: automatonKind === 'nfa' ? 90 : 140 });
-  }
-
-  function renderTable() {
-    var host = $('#table-host');
-    if (!compiled || !compiled.ok) {
-      host.innerHTML = '<p class="empty">El autómata todavía no compila.</p>';
-      $('#table-caption').textContent = '';
-      return;
-    }
-    var source = tableKind === 'dfa' ? compiled.dfa : compiled.min;
-    host.innerHTML = VIZ.transitionTable(source, compiled.alphabet, compiled.rules);
-    $('#table-caption').textContent = source.count + ' estados × ' +
-      compiled.alphabet.count + ' clases';
   }
 
   /* ------------------------------------------------------------------
@@ -568,8 +538,8 @@
 
     var out = [], i = 0, n = code.length;
     function push(cls, text) {
-      out.push(cls ? '<span class="' + cls + '">' + VIZ.escapeHtml(text) + '</span>'
-        : VIZ.escapeHtml(text));
+      out.push(cls ? '<span class="' + cls + '">' + escapeHtml(text) + '</span>'
+        : escapeHtml(text));
     }
 
     while (i < n) {
@@ -708,8 +678,8 @@
       var card = document.createElement('button');
       card.type = 'button';
       card.className = 'example';
-      card.innerHTML = '<span class="example__name">' + VIZ.escapeHtml(ex.name) + '</span>' +
-        '<span class="example__summary">' + VIZ.escapeHtml(ex.summary) + '</span>' +
+      card.innerHTML = '<span class="example__name">' + escapeHtml(ex.name) + '</span>' +
+        '<span class="example__summary">' + escapeHtml(ex.summary) + '</span>' +
         '<span class="example__count">' + ex.rules.length + ' reglas</span>';
       card.addEventListener('click', function () {
         loadProject(JSON.parse(JSON.stringify(ex)));
@@ -892,39 +862,6 @@
       });
     });
 
-    $$('#automaton-switch .segmented__btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        $$('#automaton-switch .segmented__btn').forEach(function (x) { x.classList.remove('is-active'); });
-        b.classList.add('is-active');
-        automatonKind = b.dataset.automaton;
-        renderDiagram();
-      });
-    });
-
-    $$('#table-switch .segmented__btn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        $$('#table-switch .segmented__btn').forEach(function (x) { x.classList.remove('is-active'); });
-        b.classList.add('is-active');
-        tableKind = b.dataset.table;
-        renderTable();
-      });
-    });
-
-    $('#btn-reset-view').addEventListener('click', function () {
-      if (lastSvg && lastSvg.resetView) lastSvg.resetView();
-    });
-
-    $('#btn-save-svg').addEventListener('click', function () {
-      if (!lastSvg) return;
-      var clone = lastSvg.cloneNode(true);
-      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      var style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-      style.textContent = AUTOMATON_SVG_CSS;
-      clone.insertBefore(style, clone.firstChild);
-      download(slug(project.name) + '-' + automatonKind + '.svg',
-        new XMLSerializer().serializeToString(clone), 'image/svg+xml');
-    });
-
     $('#btn-copy').addEventListener('click', function () {
       var code = currentCode();
       if (code) copyToClipboard(code, this);
@@ -972,18 +909,6 @@
       }
     });
   }
-
-  /** Estilos incrustados al exportar el diagrama como SVG suelto. */
-  var AUTOMATON_SVG_CSS =
-    '.node__body{fill:#fff;stroke:#28304a;stroke-width:1.6}' +
-    '.node--accept .node__body{stroke:#a96b06;fill:#fffaf0}' +
-    '.node__inner{fill:none;stroke:#a96b06;stroke-width:1.2}' +
-    '.node__label{font:600 13px monospace;fill:#16203a}' +
-    '.node__token{font:600 10px sans-serif;fill:#a96b06}' +
-    '.edge__line{fill:none;stroke:#5c6889;stroke-width:1.35;color:#5c6889}' +
-    '.edge--eps .edge__line{stroke:#a8b1c8;color:#a8b1c8;stroke-dasharray:4 3}' +
-    '.edge__label{font:11px monospace;fill:#2c3557}' +
-    '.edge__label-bg{fill:#f2f5fa;opacity:.92}';
 
   /* ------------------------------------------------------------------
    * Arranque

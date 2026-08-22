@@ -1,101 +1,92 @@
-# Guion de exposición — ModernFlex
+# Guion de exposición — ModernFlex: de reglas a C++
 
-**Duración objetivo:** 8:00 (margen razonable: 7:40–8:20)  
-**Reparto:** Persona 1, 3:55 · Persona 2, 4:05  
-**Idea narrativa:** pasar de “describir tokens” a “obtener un programa C++ ejecutable”.
+**Duración objetivo:** 8:00 (margen: 7:40–8:20)
 
-> Las frases entre comillas se dicen. Las indicaciones entre corchetes son acciones de pantalla y no se leen.
+**Reparto:** Persona 1, 3:55 · Persona 2, 4:05
+**Historia:** describimos tokens una vez y obtenemos un lexer C++ que funciona por sí solo.
 
-## 0:00–0:35 — Persona 1 — El reto
+> El texto entre comillas se dice. Las indicaciones entre corchetes son acciones de pantalla y no se leen.
+
+## 0:00–0:35 — Persona 1 — La promesa
 
 **En pantalla:** `assets/01-reglas-a-codigo.png` a pantalla completa.
 
-> “Un compilador empieza con una pregunta aparentemente sencilla: ¿qué significa cada fragmento del texto de entrada? Queremos distinguir identificadores, números, espacios, palabras reservadas y operadores. El problema es que escribir ese reconocimiento a mano produce muchos condicionales, casos borde y errores. ModernFlex cambia el enfoque: nosotros describimos qué forma tiene cada token y la herramienta genera el programa que los reconoce. En esta exposición seguiremos ese viaje, desde una expresión regular hasta un archivo C++ independiente.”
+> “Todo compilador necesita separar el texto en piezas con significado: identificadores, números, palabras reservadas u operadores. Podemos programar ese reconocimiento a mano, pero pronto aparecen decenas de condiciones y casos borde. ModernFlex propone algo más directo: describimos cada token con una expresión regular y la aplicación genera un lexer C++ completo. En ocho minutos seguiremos exactamente esa transformación, desde una regla visual hasta el archivo que se compila.”
 
-**Transición:** “Primero veamos qué información recibe el sistema.”
+## 0:35–1:20 — Persona 1 — Una interfaz con un solo destino
 
-## 0:35–1:25 — Persona 1 — Las reglas son la especificación
+**En pantalla:** abrir `index.html`. Señalar las columnas **Reglas** y **Expresión regular**, y terminar en **Código C++**.
 
-**En pantalla:** abrir `index.html` en el navegador. Mostrar solamente las columnas **Reglas**, **Expresión regular** y la pestaña **Código C++**. No abrir Autómata ni Tabla.
+> “La interfaz organiza la entrada en tres decisiones: nombre del token, expresión regular y acción. Por ejemplo, `[a-zA-Z_][a-zA-Z0-9_]*` describe un identificador. Los espacios también deben reconocerse, pero se marcan como `skip` para avanzar sin emitir un token. En esta versión la experiencia está centrada en el resultado útil: el código C++ y su probador. No hay módulos de visualización ni construcción de tablas HTML; cada cambio de regla actualiza directamente el código que podemos copiar o descargar.”
 
-> “Cada regla tiene tres decisiones: un nombre, una expresión regular y una acción. Por ejemplo, un identificador puede ser `[a-zA-Z_][a-zA-Z0-9_]*`. Los espacios usan `[ \t\r\n]+`, pero su acción es descartar; deben reconocerse para avanzar, aunque no se conviertan en tokens. El orden también importa. Si dos reglas aceptan el mismo fragmento con la misma longitud, gana la que aparece primero. Así podemos colocar una palabra reservada antes que el identificador general. La interfaz facilita construir estas expresiones, pero el corazón del proyecto empieza cuando una regla cambia.”
+## 1:20–2:10 — Persona 1 — Longitud y prioridad
 
-**Acción breve:** seleccionar una regla y señalar nombre, regex y acción; no dedicar tiempo a cada botón de la paleta.
+**En pantalla:** mostrar `assets/05-prioridad-reglas.png`; luego señalar el texto “el orden decide los empates” en la interfaz.
 
-## 1:25–2:05 — Persona 1 — Del evento de interfaz a la compilación
+> “Combinar reglas introduce una decisión. Primero gana el fragmento más largo; si dos reglas aceptan exactamente la misma longitud, gana la que aparece antes. Pensemos en `while`: tanto la regla de palabra reservada como la de identificador podrían aceptarla, pero la reservada se coloca primero. La imagen muestra varias reglas válidas llegando al mismo punto y una sola ganadora por posición. Esta prioridad no se resuelve con una cadena de `if` en el C++ final: queda incorporada durante la construcción del autómata. Por eso reordenar una regla cambia inmediatamente el lexer generado.”
 
-**En pantalla:** `src/app.js`, líneas 395–470. Resaltar primero 401–405 y luego 454–470.
+## 2:10–2:50 — Persona 1 — Entender la expresión
 
-> “En `app.js`, los cambios se agrupan durante 140 milisegundos para no recompilar en cada pulsación. `recompile` entrega las reglas a `DFA.compile`. Si el resultado es válido, `currentCode` lo pasa a `CODEGEN.generate`; finalmente `renderCpp` inserta ese texto en la pestaña de C++. Aquí aparece una separación importante: la interfaz administra el proyecto, pero los algoritmos y el generador no dependen de la pantalla.”
+**En pantalla:** `src/regex.js`, líneas 186–259. Resaltar 192–216 y 235–259.
 
-**Señalar:** `compiled = DFA.compile(project.rules)` y `CODEGEN.generate(compiled, ...)`.
+> “La expresión no se procesa como texto plano. `parse` la convierte en un árbol de sintaxis con cuatro niveles: alternativa, concatenación, repetición y átomo. Así conserva la precedencia; por ejemplo, el signo `+` modifica solo el elemento anterior y la barra vertical separa alternativas completas. Los conjuntos, escapes y grupos terminan como nodos estructurados. También aquí se detectan expresiones incompletas, evitando que una regla inválida avance hasta la generación de C++.”
 
-## 2:05–2:45 — Persona 1 — Comprender la expresión
+## 2:50–3:35 — Persona 1 — El embudo interno
 
-**En pantalla:** `src/regex.js`, líneas 186–259. Hacer foco en 192–216 y 235–259.
+**En pantalla:** `assets/02-pipeline-compilacion.png`; después `src/dfa.js`, líneas 380–427.
 
-> “Antes de construir estados, la expresión se convierte en un árbol de sintaxis. El parser separa cuatro niveles: alternativas, concatenaciones, repeticiones y átomos. Por eso una expresión como `ab+|c` no se trata como texto plano: se convierte en nodos `alt`, `cat`, `plus` y `set`. Esta estructura conserva la precedencia. La repetición se aplica al átomo anterior, la concatenación une fragmentos y la barra vertical queda como alternativa. Además, los errores —por ejemplo, un paréntesis sin cerrar— se detectan aquí, antes de generar código inválido.”
+> “Con los árboles listos, `DFA.compile` ejecuta cuatro transformaciones. Agrupa caracteres equivalentes para compactar el alfabeto; Thompson crea un AFN con transiciones epsilon; la construcción de subconjuntos produce un AFD; y Hopcroft obtiene el AFD mínimo. Las líneas 404 a 407 resumen todo el embudo. En esta rama, el AFN y el AFD intermedio se usan y se descartan dentro de `compile`. El resultado público conserva únicamente las reglas activas, el alfabeto y el AFD mínimo: exactamente lo que necesitan el probador y el generador de C++.”
 
-## 2:45–3:35 — Persona 1 — El embudo de autómatas
+## 3:35–3:55 — Persona 1 — Relevo
 
-**En pantalla:** `assets/02-pipeline-compilacion.png`. Luego mostrar `src/dfa.js`, líneas 380–428.
+**En pantalla:** mantener el pipeline y destacar la salida C++.
 
-> “Con los árboles listos, `compile` ejecuta un embudo de cuatro pasos. Primero agrupa los 256 caracteres en clases de equivalencia: si varios caracteres provocan exactamente las mismas transiciones, comparten una clase. Después Thompson construye un AFN con transiciones epsilon. La construcción de subconjuntos convierte conjuntos de estados del AFN en estados deterministas. Por último, Hopcroft fusiona estados indistinguibles y obtiene el AFD mínimo. En las líneas 404 a 407 vemos todo el pipeline expresado en cuatro llamadas. El objeto final conserva los modelos intermedios, pero para generar C++ solo necesitamos el alfabeto, las reglas y el AFD mínimo.”
-
-## 3:35–3:55 — Persona 1 — Puente
-
-**En pantalla:** mantener el diagrama y destacar la última caja, `codegen.generate`.
-
-> “Hasta aquí transformamos una descripción declarativa en datos ejecutables: clases, estados, transiciones y aceptaciones. Ahora la pregunta decisiva es cómo esos datos terminan convertidos en un programa que puede compilarse sin ModernFlex. Esa parte la continúa mi compañero.”
+> “Ya convertimos descripciones humanas en datos deterministas: clases, transiciones y estados de aceptación. Ahora falta ver cómo esos datos se escriben dentro de un archivo C++ autónomo. Esa es la parte que continúa mi compañero.”
 
 ---
 
-## 3:55–4:35 — Persona 2 — El generador como serializador
+## 3:55–4:40 — Persona 2 — Dónde nace el archivo
 
-**En pantalla:** `src/codegen.js`, líneas 46–74.
+**En pantalla:** `src/app.js`, líneas 397–470. Resaltar 403–407 y 453–470.
 
-> “`generate` recibe el resultado compilado y opciones como el nombre del proyecto, la clase y el modo de entrada. Su trabajo no vuelve a calcular el autómata: lo serializa como C++. Primero sanea los nombres para crear identificadores válidos como `TK_IDENTIFICADOR`. También separa las reglas que emiten tokens de las que se descartan. Por eso una regla de espacio sigue participando en el autómata, pero su posición en `kRuleToken` se convierte en menos uno.”
+> “Cuando una regla cambia, `recompile` llama a `DFA.compile` y marca como pendientes las dos vistas que permanecen: C++ y probador. `currentCode` verifica que la compilación sea válida y entrega el resultado a `CODEGEN.generate`, junto con el nombre del proyecto, la clase y el modo de entrada. `renderCpp` recibe un único string y lo coloca en pantalla con resaltado. La interfaz no arma manualmente cada sección: delega todo el contrato del archivo a `codegen.js`.”
 
-## 4:35–5:35 — Persona 2 — Las cuatro piezas del C++
+## 4:40–5:40 — Persona 2 — Cuatro piezas, no una expresión regular
 
-**En pantalla:** `assets/03-anatomia-cpp.png`; después `src/codegen.js`, líneas 110–168.
+**En pantalla:** `assets/03-anatomia-cpp.png`; después `src/codegen.js`, líneas 46–168.
 
-> “El archivo generado tiene cuatro piezas. La primera es el `enum TokenType`, que expone los tokens emitidos y añade `ERROR` y `EOF`. La segunda es `kCharClass`: un arreglo de 256 posiciones que traduce cada byte a su clase de equivalencia. La tercera es `kTrans`: dada una pareja estado-clase, devuelve el estado destino o menos uno si no existe transición. La cuarta es `kAccept`, que indica qué regla gana en cada estado final. Con estas tablas, el programa ya no necesita expresiones regulares, árboles ni algoritmos de construcción. Todo ese trabajo ocurrió una sola vez en el navegador; durante la ejecución solo quedan búsquedas en arreglos.”
+> “El generador comienza saneando nombres para producir identificadores válidos como `TK_IDENTIFICADOR`. Después serializa cuatro piezas. `TokenType` define la interfaz pública y añade `ERROR` y `EOF`. `kCharClass` traduce cada byte a una clase equivalente. `kTrans` resuelve una pareja estado-clase en una consulta de arreglo. `kAccept` indica qué regla ganó en cada estado final, y `kRuleToken` convierte esa regla en un token o en menos uno cuando debe descartarse. Las expresiones regulares ya no aparecen durante la ejecución. El trabajo complejo ocurrió al generar; el programa final queda reducido a datos constantes y un motor pequeño.”
 
-**Frase de énfasis:** “El generador convierte estructura en datos constantes y un motor pequeño.”
+## 5:40–6:15 — Persona 2 — Verificar el artefacto
 
-## 5:35–6:15 — Persona 2 — Comprobarlo en el artefacto
+**En pantalla:** `lexer.cpp`, líneas 29–96. Recorrer `TokenType`, `kCharClass`, `kTrans`, `kAccept` y `kRuleToken`.
 
-**En pantalla:** `lexer.cpp`, líneas 29–96. Desplazarse con pausa por `TokenType`, `kCharClass`, `kTrans`, `kAccept` y `kRuleToken`.
+> “El `lexer.cpp` incluido permite comprobarlo. Tiene cinco estados y cinco clases. `IDENTIFICADOR` y `ENTERO` aparecen en el enum; `ESPACIO` no aparece como token porque se descarta, aunque sigue presente en la lógica. En `kRuleToken`, el menos uno representa justamente esa decisión. Este archivo ya no depende del navegador ni de ModernFlex: contiene todo lo necesario para reconocer la entrada.”
 
-> “En `lexer.cpp` podemos verificar el resultado concreto. Vemos los tokens `IDENTIFICADOR` y `ENTERO`. El espacio no aparece en el enum porque se descarta, pero sí aparece como regla y como estado de aceptación. `kRuleToken` contiene menos uno para esa regla. También vemos cinco estados y cinco clases de caracteres: el archivo almacena solo el autómata mínimo, no toda la historia de construcción. Este es el output que nos interesa: código legible, compilable con C++17 y sin dependencias externas.”
+## 6:15–7:15 — Persona 2 — El motor del trozo más largo
 
-## 6:15–7:15 — Persona 2 — Trozo más largo
+**En pantalla:** `assets/04-trozo-mas-largo.png` durante 20 segundos; luego `lexer.cpp`, líneas 117–156.
 
-**En pantalla:** `assets/04-trozo-mas-largo.png` durante los primeros 20 segundos; luego `lexer.cpp`, líneas 117–156.
+> “El núcleo está en `Lexer::next`. Empieza en el estado inicial y consulta `kTrans` para cada carácter. Cada vez que llega a un estado final guarda `lastRule` y `lastPos`, pero todavía no devuelve: continúa mientras exista una transición. Cuando el recorrido se detiene, recupera la última aceptación. Esa es la regla del trozo más largo, o *maximal munch*. Gracias a ella, `contador123` se reconoce completo y no como una sucesión de fragmentos. Si ninguna regla encaja, se emite `TK_ERROR`, se consume un carácter y el análisis continúa. Si la regla ganadora es `skip`, avanza sin devolver token. El mismo bucle cubre reconocimiento, descarte, errores y posición de línea y columna.”
 
-> “Falta una regla esencial: el trozo más largo, también llamada *maximal munch*. El método `next` comienza en el estado inicial y avanza mientras exista una transición. Cada vez que llega a un estado final guarda dos datos: `lastRule` y `lastPos`. No devuelve el primer fragmento válido; sigue explorando. Cuando ya no puede avanzar, regresa a la última aceptación guardada. Así, `contador123` se reconoce completo como identificador en lugar de cortar después de la primera letra. Si dos reglas aceptan exactamente el mismo trozo, la prioridad ya fue resuelta por el orden de las reglas durante la construcción del AFD. Si ninguna regla encaja, el lexer emite `TK_ERROR`, consume un carácter y continúa; de esa forma nunca queda atrapado.”
+## 7:15–7:45 — Persona 2 — Generar una vez, ejecutar aparte
 
-**Señalar:** líneas 129–140 y luego 142–154.
+**En pantalla:** `assets/06-cpp-independiente.png`; luego mostrar la cabecera de `lexer.cpp`.
 
-## 7:15–7:42 — Persona 2 — Del código descargado a la ejecución
+> “La separación final es importante: ModernFlex trabaja en tiempo de generación; `lexer.cpp` trabaja en tiempo de ejecución. El archivo incluye incluso un `main` de prueba y se compila con `g++ -std=c++17 -O2 lexer.cpp -o lexer`. Después puede leer la entrada estándar o un archivo sin cargar JavaScript, expresiones regulares ni algoritmos de construcción.”
 
-**En pantalla:** `src/codegen.js`, líneas 265–299; luego volver a la cabecera de `lexer.cpp`, donde está el comando de compilación.
-
-> “El generador incluye además un `main` de prueba. Puede leer todo el estándar de entrada o un archivo, crea el `Lexer` y llama a `tokenize`. El archivo se compila con `g++ -std=c++17 -O2 lexer.cpp -o lexer`. Es importante distinguir las dos fases: ModernFlex hace el trabajo costoso de construcción; el ejecutable generado solo recorre la entrada con tablas compactas.”
-
-## 7:42–8:00 — Persona 2 — Cierre
+## 7:45–8:00 — Persona 2 — Cierre
 
 **En pantalla:** volver a `assets/01-reglas-a-codigo.png`.
 
-> “En resumen, ModernFlex convierte intención en ejecución: reglas regulares, un árbol, un autómata mínimo y finalmente C++ autónomo. El valor no está solo en reconocer tokens, sino en hacer visible y reutilizable toda la cadena que convierte teoría de compiladores en software.”
+> “ModernFlex convierte intención en ejecución: reglas legibles entran, un pipeline formal las compila y un lexer C++ autónomo sale. Ese puente entre teoría y código es el resultado central del proyecto.”
 
-## Plan de recorte si se exceden los 8 minutos
+## Recorte de emergencia
 
-Eliminar, en este orden:
+Si el ensayo supera 8:20, eliminar en este orden:
 
-1. La frase sobre el `main` de prueba en 7:15–7:42.
-2. El ejemplo de la palabra reservada en 0:35–1:25.
-3. La enumeración de los nodos del AST en 2:05–2:45.
+1. La frase sobre el `main` de prueba en 7:15–7:45.
+2. La última frase de 0:35–1:20.
+3. La enumeración de grupos y escapes en 2:10–2:50.
 
-No recortar el pipeline, las cuatro piezas del C++ ni *maximal munch*: son la columna vertebral de la historia.
+No recortar prioridad, las cuatro piezas serializadas ni *maximal munch*.

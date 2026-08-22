@@ -60,7 +60,7 @@
     return a.reduce(function (n, r) { return n + (r[1] - r[0] + 1); }, 0);
   }
 
-  /** Nombre legible de un carácter para tablas y diagramas. */
+  /** Nombre legible de un carácter para diagnósticos y código generado. */
   function charName(c) {
     switch (c) {
       case 9: return '\\t';

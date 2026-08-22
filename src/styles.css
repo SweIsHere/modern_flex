@@ -202,30 +202,6 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
 .btn--danger { color: var(--rose); border-color: #eccfd8; }
 .btn--danger:hover { background: var(--rose-soft); border-color: #e3b4c2; }
 
-.segmented {
-  display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  background: var(--sunken);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-md);
-}
-
-.segmented__btn {
-  font-family: var(--font-display);
-  font-size: 11px;
-  letter-spacing: .05em;
-  color: var(--ink-soft);
-  background: none;
-  border: none;
-  border-radius: var(--r-sm);
-  padding: 5px 11px;
-  cursor: pointer;
-}
-
-.segmented__btn:hover { color: var(--ink); background: #e8ecf5; }
-.segmented__btn.is-active { background: var(--card); color: var(--indigo); box-shadow: 0 1px 3px rgba(19, 27, 48, .12); }
-
 /* ------------------------------------------------------------ estructura */
 
 .workspace {
@@ -645,35 +621,6 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
 
 .chip--error { color: var(--rose); border-color: #f0c8d4; background: var(--rose-soft); }
 
-/* -------------------------------------------------------------- autómata */
-
-.diagram { flex: 1; min-height: 0; overflow: hidden; position: relative; background: var(--sunken); }
-
-.automaton { width: 100%; height: 100%; cursor: grab; touch-action: none; }
-.automaton.is-dragging { cursor: grabbing; }
-
-.node__body { fill: #fff; stroke: #28304a; stroke-width: 1.6; }
-.node--start .node__body { stroke: var(--indigo); stroke-width: 2.2; }
-.node--accept .node__body { stroke: var(--amber); fill: #fffaf0; }
-.node__inner { fill: none; stroke: var(--amber); stroke-width: 1.2; }
-.node__label { font-family: var(--font-mono); font-size: 13px; fill: var(--ink); }
-.node__token {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: .06em;
-  fill: var(--amber);
-}
-
-.edge__line { fill: none; stroke: #5c6889; stroke-width: 1.35; color: #5c6889; }
-.edge--eps .edge__line { stroke: #a8b1c8; color: #a8b1c8; stroke-dasharray: 4 3; }
-.edge__label { font-family: var(--font-mono); font-size: 11px; fill: #2c3557; }
-.edge--eps .edge__label { fill: #8a93ad; }
-.edge__label-bg { fill: var(--sunken); opacity: .92; }
-
-/* ----------------------------------------------------------------- tabla */
-
-.table-host { flex: 1; overflow: auto; padding: 12px 14px 16px; }
-
 .ttable {
   border-collapse: separate;
   border-spacing: 0;
@@ -698,29 +645,6 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
   z-index: 2;
 }
 
-.ttable__cls {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: .1em;
-  color: var(--indigo);
-}
-
-.ttable__range { display: block; font-size: 10.5px; color: var(--muted); }
-
-.ttable tbody th {
-  position: sticky;
-  left: 0;
-  background: var(--card);
-  text-align: right;
-  color: var(--ink-soft);
-  z-index: 1;
-}
-
-.ttable td.is-empty { color: #c3c9d8; }
-.ttable tr.is-accept th { color: var(--amber); font-weight: 700; }
-.ttable tr.is-accept { background: #fffcf5; }
-.ttable__accept { font-family: var(--font-display); letter-spacing: .04em; color: var(--amber); }
 .ttable tr.is-error td { background: var(--rose-soft); }
 .ttable--tokens td:first-child { color: var(--muted); }
 
