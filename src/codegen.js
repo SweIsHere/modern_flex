@@ -300,7 +300,10 @@
         L.push('        std::cout << "Cadena a analizar: ";');
         L.push('        std::getline(std::cin, source);');
       } else {
-        L.push('        std::cout << "Texto a analizar (Ctrl+Z / Ctrl+D para terminar):\\n";');
+        L.push('        std::cout << "Texto a analizar. Para terminar, en una linea vacia:\\n"');
+        L.push('                     "  Windows      -> Enter, Ctrl+Z, Enter\\n"');
+        L.push('                     "  Linux/macOS  -> Ctrl+D\\n"');
+        L.push('                     "Tambien puedes pasar un archivo: lexer fuente.txt\\n\\n";');
         L.push('        std::ostringstream buffer;');
         L.push('        buffer << std::cin.rdbuf();');
         L.push('        source = buffer.str();');

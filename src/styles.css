@@ -467,10 +467,9 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
 
 .palette__tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 8px 12px 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .palette__tab {
