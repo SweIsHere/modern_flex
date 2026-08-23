@@ -98,6 +98,9 @@ $assetsPath = Join-Path $ProjectRoot "expo\assets"
 $diagramPath = Join-Path $ProjectRoot "diagrama-proceso-lexer-cpp.png"
 $outputPath = Join-Path $ProjectRoot "expo\ModernFlex-presentacion-guion.pptx"
 $pdfPath = Join-Path $ProjectRoot "expo\ModernFlex-presentacion-guion.pdf"
+$buildId = [Guid]::NewGuid().ToString("N")
+$tempOutputPath = Join-Path $ProjectRoot "expo\ModernFlex-presentacion-guion-$buildId.pptx"
+$tempPdfPath = Join-Path $ProjectRoot "expo\ModernFlex-presentacion-guion-$buildId.pdf"
 
 $powerPoint = New-Object -ComObject PowerPoint.Application
 $powerPoint.Visible = -1
@@ -236,8 +239,8 @@ try {
     Add-SlideNumber $slide 10
     Add-Notes $slide "ModernFlex toma reglas fáciles de definir y las convierte en una base útil para sistemas más grandes. El resultado no es solo un archivo C++: es la primera etapa de un compilador o de cualquier herramienta que necesite entender texto."
 
-    $presentation.SaveAs($outputPath, 24)
-    $presentation.SaveAs($pdfPath, 32)
+    $presentation.SaveAs($tempOutputPath, 24)
+    $presentation.SaveAs($tempPdfPath, 32)
 } finally {
     $presentation.Close()
     $powerPoint.Quit()
@@ -246,6 +249,9 @@ try {
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
 }
+
+Move-Item -LiteralPath $tempOutputPath -Destination $outputPath -Force
+Move-Item -LiteralPath $tempPdfPath -Destination $pdfPath -Force
 
 Write-Output "PPTX: $outputPath"
 Write-Output "PDF:  $pdfPath"
