@@ -14,6 +14,8 @@ El recorrido es: reglas → AST → clases de caracteres → Thompson → subcon
 2. [CHECKLIST-GRABACION.md](./CHECKLIST-GRABACION.md): preparación de pantalla y orden de pestañas.
 3. [MAPA-DE-CODIGO.md](./MAPA-DE-CODIGO.md): referencias rápidas y respuestas técnicas.
 4. [PROMPTS-IMAGEN.md](./PROMPTS-IMAGEN.md): prompts y procedencia de los recursos visuales.
+5. `ModernFlex-presentacion-guion.pptx`: presentación 16:9 sincronizada con cada parte del guion y con notas del orador.
+6. `build-presentation.ps1`: generador reproducible de la presentación y su copia en PDF.
 
 ## Seis apoyos visuales
 

@@ -1,92 +1,75 @@
-# Guion de exposición — ModernFlex: de reglas a C++
+# Guion de exposición — ModernFlex: de reglas a lexer C++
 
 **Duración objetivo:** 8:00 (margen: 7:40–8:20)
 
 **Reparto:** Persona 1, 3:55 · Persona 2, 4:05
-**Historia:** describimos tokens una vez y obtenemos un lexer C++ que funciona por sí solo.
 
-> El texto entre comillas se dice. Las indicaciones entre corchetes son acciones de pantalla y no se leen.
+**Idea central:** recorrer los cinco pasos del diagrama. En cada paso diremos qué entra, qué hace el módulo, qué sale y cómo alimenta al siguiente.
 
-## 0:00–0:35 — Persona 1 — La promesa
+> El texto entre comillas se dice. Las indicaciones entre corchetes y “Archivos en pantalla” son acciones de presentación; no se leen.
 
-**En pantalla:** `assets/01-reglas-a-codigo.png` a pantalla completa.
+## 0:00–0:30 — Persona 1 — Presentación del recorrido
 
-> “Todo compilador necesita separar el texto en piezas con significado: identificadores, números, palabras reservadas u operadores. Podemos programar ese reconocimiento a mano, pero pronto aparecen decenas de condiciones y casos borde. ModernFlex propone algo más directo: describimos cada token con una expresión regular y la aplicación genera un lexer C++ completo. En ocho minutos seguiremos exactamente esa transformación, desde una regla visual hasta el archivo que se compila.”
+**Archivos en pantalla:** `diagrama-proceso-lexer-cpp.png` a pantalla completa.
 
-## 0:35–1:20 — Persona 1 — Una interfaz con un solo destino
+> “ModernFlex convierte reglas escritas por una persona en un lexer C++ que puede trabajar por sí solo. No vamos a explicar el código línea por línea. Seguiremos los cinco pasos del diagrama: definimos las reglas, las interpretamos, construimos el autómata, generamos el programa C++ y finalmente obtenemos tokens. Así veremos cómo la salida de cada etapa se convierte en la entrada de la siguiente.”
 
-**En pantalla:** abrir `index.html`. Señalar las columnas **Reglas** y **Expresión regular**, y terminar en **Código C++**.
+## Paso 1. 0:30–1:20 — Persona 1 — Reglas y expresiones regulares
 
-> “La interfaz organiza la entrada en tres decisiones: nombre del token, expresión regular y acción. Por ejemplo, `[a-zA-Z_][a-zA-Z0-9_]*` describe un identificador. Los espacios también deben reconocerse, pero se marcan como `skip` para avanzar sin emitir un token. En esta versión la experiencia está centrada en el resultado útil: el código C++ y su probador. No hay módulos de visualización ni construcción de tablas HTML; cada cambio de regla actualiza directamente el código que podemos copiar o descargar.”
+**Archivos en pantalla:** primer bloque de `diagrama-proceso-lexer-cpp.png`; luego `index.html` en el navegador y, brevemente, `src/app.js`.
 
-## 1:20–2:10 — Persona 1 — Longitud y prioridad
+> “Bueno, primero explicaremos el proceso del paso 1: reglas y expresiones regulares. Aquí se define qué queremos reconocer en un texto: por ejemplo, identificadores, enteros, espacios u operadores. Para cada regla escribimos un nombre, una expresión regular y una acción, como conservarla como token o ignorarla en el caso de los espacios. `index.html` muestra estos controles y `src/app.js` recoge las decisiones del usuario, mantiene su orden y las prepara para compilarse. La salida es una lista ordenada de reglas; el orden importa cuando dos reglas pueden reconocer el mismo texto. Esa lista pasa al parser de expresiones regulares.”
 
-**En pantalla:** mostrar `assets/05-prioridad-reglas.png`; luego señalar el texto “el orden decide los empates” en la interfaz.
+## Paso 2. 1:20–2:35 — Persona 1 — Parser de regex y EBNF
 
-> “Combinar reglas introduce una decisión. Primero gana el fragmento más largo; si dos reglas aceptan exactamente la misma longitud, gana la que aparece antes. Pensemos en `while`: tanto la regla de palabra reservada como la de identificador podrían aceptarla, pero la reservada se coloca primero. La imagen muestra varias reglas válidas llegando al mismo punto y una sola ganadora por posición. Esta prioridad no se resuelve con una cadena de `if` en el C++ final: queda incorporada durante la construcción del autómata. Por eso reordenar una regla cambia inmediatamente el lexer generado.”
+**Archivos en pantalla:** segundo bloque de `diagrama-proceso-lexer-cpp.png`; después el comentario inicial de `src/regex.js` con la gramática y una regla de ejemplo, como `[a-zA-Z_][a-zA-Z0-9_]*`.
 
-## 2:10–2:50 — Persona 1 — Entender la expresión
+> “Ahora seguimos con el paso 2: el parser de regex. `src/regex.js` recibe cada expresión regular como texto y comprueba que esté bien escrita antes de convertirla en una estructura que el programa pueda procesar. Para definir qué sintaxis acepta, el archivo usa una gramática en estilo EBNF. Si una regla es inválida devuelve un error; si es válida entrega su representación organizada a `src/dfa.js`.”
 
-**En pantalla:** `src/regex.js`, líneas 186–259. Resaltar 192–216 y 235–259.
+## Paso 3. 2:35–3:55 — Persona 1 — Construcción del autómata
 
-> “La expresión no se procesa como texto plano. `parse` la convierte en un árbol de sintaxis con cuatro niveles: alternativa, concatenación, repetición y átomo. Así conserva la precedencia; por ejemplo, el signo `+` modifica solo el elemento anterior y la barra vertical separa alternativas completas. Los conjuntos, escapes y grupos terminan como nodos estructurados. También aquí se detectan expresiones incompletas, evitando que una regla inválida avance hasta la generación de C++.”
+**Archivos en pantalla:** tercer bloque de `diagrama-proceso-lexer-cpp.png`; después `src/dfa.js`. Opcionalmente, mostrar la vista creada por `src/viz.js`.
 
-## 2:50–3:35 — Persona 1 — El embudo interno
+> “El paso 3 es la construcción del autómata. `src/dfa.js` recibe las reglas ya interpretadas y las une en un modelo de estados y transiciones. Ese modelo recorre un texto y decide qué regla coincide en cada parte. Internamente el módulo pasa por varias transformaciones hasta obtener un autómata determinista y optimizado, pero lo esencial es su salida: contiene las transiciones necesarias y la prioridad de las reglas. Es decir, no solo sabe reconocer texto, sino también qué regla debe ganar cuando hay varias posibilidades. Este modelo es la pieza central: `app.js` puede usarlo para probar las reglas, `viz.js` puede dibujarlo y `codegen.js` puede convertirlo en C++.”
 
-**En pantalla:** `assets/02-pipeline-compilacion.png`; después `src/dfa.js`, líneas 380–427.
+## 3:55–4:05 — Persona 1 — Relevo
 
-> “Con los árboles listos, `DFA.compile` ejecuta cuatro transformaciones. Agrupa caracteres equivalentes para compactar el alfabeto; Thompson crea un AFN con transiciones epsilon; la construcción de subconjuntos produce un AFD; y Hopcroft obtiene el AFD mínimo. Las líneas 404 a 407 resumen todo el embudo. En esta rama, el AFN y el AFD intermedio se usan y se descartan dentro de `compile`. El resultado público conserva únicamente las reglas activas, el alfabeto y el AFD mínimo: exactamente lo que necesitan el probador y el generador de C++.”
+**Archivos en pantalla:** flecha entre los pasos 3 y 4 de `diagrama-proceso-lexer-cpp.png`.
 
-## 3:35–3:55 — Persona 1 — Relevo
-
-**En pantalla:** mantener el pipeline y destacar la salida C++.
-
-> “Ya convertimos descripciones humanas en datos deterministas: clases, transiciones y estados de aceptación. Ahora falta ver cómo esos datos se escriben dentro de un archivo C++ autónomo. Esa es la parte que continúa mi compañero.”
+> “Hasta aquí tenemos un modelo que reconoce texto, pero todavía está dentro de ModernFlex. Ahora veremos cómo ese mismo modelo se transforma en un archivo C++ independiente y cómo ese archivo genera los tokens.”
 
 ---
 
-## 3:55–4:40 — Persona 2 — Dónde nace el archivo
+## Paso 4. 4:05–5:45 — Persona 2 — Generación de C++ y estructura de `lexer.cpp`
 
-**En pantalla:** `src/app.js`, líneas 397–470. Resaltar 403–407 y 453–470.
+**Archivos en pantalla:** cuarto bloque de `diagrama-proceso-lexer-cpp.png`; `src/codegen.js`; después `lexer.cpp`, mostrando únicamente sus bloques: `TokenType`, tablas, `Token`, clase `Lexer` y `main`.
 
-> “Cuando una regla cambia, `recompile` llama a `DFA.compile` y marca como pendientes las dos vistas que permanecen: C++ y probador. `currentCode` verifica que la compilación sea válida y entrega el resultado a `CODEGEN.generate`, junto con el nombre del proyecto, la clase y el modo de entrada. `renderCpp` recibe un único string y lo coloca en pantalla con resaltado. La interfaz no arma manualmente cada sección: delega todo el contrato del archivo a `codegen.js`.”
+> “Continuamos con el paso 4: la generación de C++. `src/codegen.js` recibe el autómata compilado, las reglas activas y opciones como el nombre del proyecto. Su función principal no vuelve a interpretar las regex: toma el modelo ya validado y lo convierte en un programa C++ completo. Así se arma `lexer.cpp` en bloques: primero crea los tipos de token; después las tablas con las clases de caracteres, transiciones y estados que aceptan reglas; luego define la estructura `Token` y la clase `Lexer`; por último incluye una forma de probar el archivo. El archivo se modifica automáticamente según las reglas que pongamos: una nueva regla que emite token agrega un tipo de token; los cambios en las expresiones cambian las tablas del autómata; y una regla marcada como `skip` queda configurada para reconocerse pero no devolverse. El resultado vuelve a `app.js`, que permite verlo, copiarlo o descargarlo como `lexer.cpp`.”
 
-## 4:40–5:40 — Persona 2 — Cuatro piezas, no una expresión regular
+## Paso 5. 5:45–7:15 — Persona 2 — Lexer final y salida de tokens
 
-**En pantalla:** `assets/03-anatomia-cpp.png`; después `src/codegen.js`, líneas 46–168.
+**Archivos en pantalla:** quinto bloque y caja de salida de `diagrama-proceso-lexer-cpp.png`; luego `lexer.cpp` en la función `next()` sin recorrer líneas y una ejecución corta en terminal.
 
-> “El generador comienza saneando nombres para producir identificadores válidos como `TK_IDENTIFICADOR`. Después serializa cuatro piezas. `TokenType` define la interfaz pública y añade `ERROR` y `EOF`. `kCharClass` traduce cada byte a una clase equivalente. `kTrans` resuelve una pareja estado-clase en una consulta de arreglo. `kAccept` indica qué regla ganó en cada estado final, y `kRuleToken` convierte esa regla en un token o en menos uno cuando debe descartarse. Las expresiones regulares ya no aparecen durante la ejecución. El trabajo complejo ocurrió al generar; el programa final queda reducido a datos constantes y un motor pequeño.”
+> “El paso 5 es el lexer final. `lexer.cpp` recibe texto desde la entrada estándar o desde un archivo y la clase `Lexer` consulta las tablas generadas para identificar cada fragmento. Devuelve tokens como `IDENTIFICADOR`, `ENTERO`, `ERROR` o `EOF`, junto con su contenido y posición. Las reglas de espacios o comentarios pueden reconocerse e ignorarse, mientras que un carácter no contemplado se reporta como error. Esto explica por qué al cambiar una regla en el primer paso cambia el resultado final: se recompila el modelo, se regeneran las tablas y el lexer reconoce exactamente el nuevo conjunto de reglas. Como resultado, este archivo ya no depende del navegador ni de ModernFlex; puede compilarse y ejecutarse como cualquier programa C++.”
 
-## 5:40–6:15 — Persona 2 — Verificar el artefacto
+## 7:15–7:40 — Persona 2 — Cómo se reutiliza el flujo
 
-**En pantalla:** `lexer.cpp`, líneas 29–96. Recorrer `TokenType`, `kCharClass`, `kTrans`, `kAccept` y `kRuleToken`.
+**Archivos en pantalla:** `diagrama-proceso-lexer-cpp.png` completo, siguiendo las flechas de izquierda a derecha.
 
-> “El `lexer.cpp` incluido permite comprobarlo. Tiene cinco estados y cinco clases. `IDENTIFICADOR` y `ENTERO` aparecen en el enum; `ESPACIO` no aparece como token porque se descarta, aunque sigue presente en la lógica. En `kRuleToken`, el menos uno representa justamente esa decisión. Este archivo ya no depende del navegador ni de ModernFlex: contiene todo lo necesario para reconocer la entrada.”
+> “El recorrido completo es: reglas en la interfaz, interpretación mediante la gramática EBNF, construcción del autómata, generación de C++ y tokens como salida. Cada etapa tiene una responsabilidad concreta y entrega un resultado reutilizable. Por eso podemos cambiar la interfaz, añadir ejemplos o mostrar el autómata sin modificar el motor; también podríamos crear salidas para otros lenguajes sin volver a diseñar las expresiones regulares.”
 
-## 6:15–7:15 — Persona 2 — El motor del trozo más largo
+## 7:40–8:00 — Persona 2 — Cierre
 
-**En pantalla:** `assets/04-trozo-mas-largo.png` durante 20 segundos; luego `lexer.cpp`, líneas 117–156.
+**Archivos en pantalla:** mantener el diagrama completo y la salida de tokens.
 
-> “El núcleo está en `Lexer::next`. Empieza en el estado inicial y consulta `kTrans` para cada carácter. Cada vez que llega a un estado final guarda `lastRule` y `lastPos`, pero todavía no devuelve: continúa mientras exista una transición. Cuando el recorrido se detiene, recupera la última aceptación. Esa es la regla del trozo más largo, o *maximal munch*. Gracias a ella, `contador123` se reconoce completo y no como una sucesión de fragmentos. Si ninguna regla encaja, se emite `TK_ERROR`, se consume un carácter y el análisis continúa. Si la regla ganadora es `skip`, avanza sin devolver token. El mismo bucle cubre reconocimiento, descarte, errores y posición de línea y columna.”
-
-## 7:15–7:45 — Persona 2 — Generar una vez, ejecutar aparte
-
-**En pantalla:** `assets/06-cpp-independiente.png`; luego mostrar la cabecera de `lexer.cpp`.
-
-> “La separación final es importante: ModernFlex trabaja en tiempo de generación; `lexer.cpp` trabaja en tiempo de ejecución. El archivo incluye incluso un `main` de prueba y se compila con `g++ -std=c++17 -O2 lexer.cpp -o lexer`. Después puede leer la entrada estándar o un archivo sin cargar JavaScript, expresiones regulares ni algoritmos de construcción.”
-
-## 7:45–8:00 — Persona 2 — Cierre
-
-**En pantalla:** volver a `assets/01-reglas-a-codigo.png`.
-
-> “ModernFlex convierte intención en ejecución: reglas legibles entran, un pipeline formal las compila y un lexer C++ autónomo sale. Ese puente entre teoría y código es el resultado central del proyecto.”
+> “ModernFlex toma reglas fáciles de definir y las convierte en una base útil para sistemas más grandes. El resultado no es solo un archivo C++: es la primera etapa de un compilador o de cualquier herramienta que necesite entender texto.”
 
 ## Recorte de emergencia
 
 Si el ensayo supera 8:20, eliminar en este orden:
 
-1. La frase sobre el `main` de prueba en 7:15–7:45.
-2. La última frase de 0:35–1:20.
-3. La enumeración de grupos y escapes en 2:10–2:50.
+1. La última oración del paso 2.
+2. La oración sobre `viz.js` en el paso 3.
+3. La sección “Cómo se reutiliza el flujo”.
 
-No recortar prioridad, las cuatro piezas serializadas ni *maximal munch*.
+No recortar la conexión entre los cinco pasos del diagrama ni la explicación de cómo las reglas modifican `lexer.cpp`.
